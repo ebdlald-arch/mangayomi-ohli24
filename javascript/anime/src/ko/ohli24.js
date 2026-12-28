@@ -7,7 +7,7 @@ const mangayomiSources = [
     iconUrl: "https://www.google.com/s2/favicons?sz=256&domain=ohli24.net",
     typeSource: "single",
     itemType: 1,
-    version: "0.1.2",
+    version: "0.1.3",
     pkgPath: "anime/src/ko/ohli24.js",
     isManga: false,
     isNsfw: false,
@@ -164,53 +164,8 @@ class DefaultExtension extends MProvider {
   }
 
   async getVideoList(url) {
-    const pageUrl = this.absolute(url);
-    const pageHtml = await this.html(pageUrl);
-    const out = [];
-    const seen = {};
-
-    const add = (src, quality, referer) => {
-      if (!src) return;
-      const value = this.absolute(this.decode(src).replace(/\\\\\\//g, "/"));
-      if (!/^https?:\\/\\//i.test(value) || seen[value]) return;
-      seen[value] = true;
-      out.push({
-        url: value,
-        originalUrl: value,
-        quality: quality || "Default",
-        headers: { "Referer": referer || pageUrl },
-        subtitles: []
-      });
-    };
-
-    const extract = (html, referer) => {
-      let m;
-      const hlsRx = /["']((?:https?:)?\\/\\/[^"'\\s]+\\.m3u8(?:\\?[^"'\\s]*)?)["']/gi;
-      while ((m = hlsRx.exec(html)) !== null) add(m[1], "HLS", referer);
-      const sourceRx = /<(?:source|video)\\b[^>]*src=["']([^"']+)["'][^>]*>/gi;
-      while ((m = sourceRx.exec(html)) !== null) add(m[1], "Direct", referer);
-      const fileRx = /(?:file|src|hls|playlist)\\s*[:=]\\s*["']([^"']+\\.(?:m3u8|mp4)(?:\\?[^"']*)?)["']/gi;
-      while ((m = fileRx.exec(html)) !== null) add(m[1], /m3u8/i.test(m[1]) ? "HLS" : "Direct", referer);
-    };
-
-    extract(pageHtml, pageUrl);
-
-    // Resolve publicly embedded player pages and inspect their returned HTML.
-    const iframeRx = /<(?:iframe|embed)\\b[^>]*src=["']([^"']+)["'][^>]*>/gi;
-    let frame;
-    const frameUrls = [];
-    while ((frame = iframeRx.exec(pageHtml)) !== null) {
-      const frameUrl = this.absolute(frame[1]);
-      if (frameUrl && !frameUrls.includes(frameUrl)) frameUrls.push(frameUrl);
-    }
-    for (const frameUrl of frameUrls) {
-      try {
-        const frameHtml = await this.html(frameUrl);
-        extract(frameHtml, frameUrl);
-      } catch (_) {}
-    }
-
-    return out;
+    // Metadata-only source: playback is not provided by this build.
+    return [];
   }
 
   getFilterList() { return []; }
