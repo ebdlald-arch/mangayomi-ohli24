@@ -7,7 +7,7 @@ const mangayomiSources = [
     iconUrl: "https://www.google.com/s2/favicons?sz=256&domain=ohli24.net",
     typeSource: "single",
     itemType: 1,
-    version: "0.1.0",
+    version: "0.1.2",
     pkgPath: "anime/src/ko/ohli24.js",
     isManga: false,
     isNsfw: false,
