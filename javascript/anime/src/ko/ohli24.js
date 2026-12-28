@@ -51,7 +51,7 @@ class DefaultExtension extends MProvider {
     return String(s || "")
       .replace(/&amp;/g, "&").replace(/&quot;/g, '"')
       .replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+      .replace(/&gt;/g, ">").replace(/&nbsp;|&#160;|&#x0*a0;/gi, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
       .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)));
   }
 
@@ -82,7 +82,12 @@ class DefaultExtension extends MProvider {
       const attrs = m[1] + " " + m[3];
       const titleAttr = attrs.match(/(?:title|aria-label)=["']([^"']+)["']/i);
       const heading = body.match(/<(?:h[1-6]|span|div)[^>]*>([\s\S]*?)<\/(?:h[1-6]|span|div)>/i);
-      const img = body.match(/<img\b[^>]*(?:data-src|data-original|src)=["']([^"']+)["']/i);
+      const imgTag = body.match(/<img\b[^>]*>/i);
+      const img = imgTag && (
+        imgTag[0].match(/(?:data-lazy-src|data-src|data-original|data-echo|src)=["']([^"']+)["']/i) ||
+        imgTag[0].match(/srcset=["']([^"']+)["']/i)
+      );
+      const bg = body.match(/background-image\s*:\s*url\(["']?([^"')]+)["']?\)/i);
       const title = this.clean(titleAttr ? titleAttr[1] : heading ? heading[1] : body);
       if (!title || title.length < 2 || title.length > 160) continue;
       // Episode pages are numeric paths too; ignore links whose visible label is episode-only.
@@ -93,7 +98,7 @@ class DefaultExtension extends MProvider {
         title,
         url: href,
         link: href,
-        imageUrl: img ? this.absolute(img[1]) : ""
+        imageUrl: img ? this.absolute(img[1].split(",")[0].trim().split(/\s+/)[0]) : (bg ? this.absolute(bg[1]) : "")
       });
     }
     return list;
@@ -111,7 +116,11 @@ class DefaultExtension extends MProvider {
   }
 
   async getLatestUpdates(page) {
-    return this.getPopular(page);
+    const p = Math.max(1, Number(page) || 1);
+    // /ing is the site's recently-updated / currently-airing list, ordered newest first.
+    const url = this.source.baseUrl + "/ing" + (p > 1 ? "?page=" + p : "");
+    const html = await this.html(url);
+    return { list: this.parseAnimeCards(html), hasNextPage: this.hasNext(html) };
   }
 
   async search(query, page) {
@@ -155,6 +164,9 @@ class DefaultExtension extends MProvider {
   }
 
   async getVideoList(url) {
+    // Metadata-only build: no site-specific stream extraction or playback integration.
+    return [];
+    /*
     const pageUrl = this.absolute(url);
     const html = await this.html(pageUrl);
     const out = [];
@@ -179,6 +191,7 @@ class DefaultExtension extends MProvider {
     const videoRx = /<video\b[^>]*>\s*<source\b[^>]*src=["']([^"']+)["'][^>]*>/gi;
     while ((m = videoRx.exec(html)) !== null) add(this.decode(m[1]), "Direct");
     return out;
+    */
   }
 
   getFilterList() { return []; }
